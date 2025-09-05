@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Formulario de Evento - Registro de Asistentes</title>
+  <link rel="stylesheet" href="Estilos/globals.css">
+  <link rel="stylesheet" href="Estilos/styles.css">
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div class="header-content">
+        <div class="event-title">Vuelve a Casa</div>
+        <div class="subtitle">"Los brazos del Padre te esperan"</div>
+        <div class="bible-verse">San Lucas 15:18</div>
+        <h1>Registro de Asistentes</h1>
+        <p>Completa la información de los jóvenes que asistieron a Vuelve a Casa</p>
+      </div>
+    </header>
+
+    <form id="eventForm" class="form">
+      <!-- Información del Evento -->
+      <div class="form-section">
+        <h2>Información del Culto</h2>
+        
+        <div class="form-group">
+          <label for="zona">Zona</label>
+          <input type="text" id="zona" name="zona" required placeholder="Ingrese la zona">
+        </div>
+
+        <div class="form-group">
+          <label for="iglesia">Iglesia</label>
+          <input type="text" id="iglesia" name="iglesia" required placeholder="Nombre de la iglesia">
+        </div>
+
+        <div class="form-group">
+          <label for="lider">Líder de Iglesia</label>
+          <input type="text" id="lider" name="lider" required placeholder="Nombre completo del líder">
+        </div>
+
+        <div class="form-group">
+          <label for="cantidadJovenes">Cantidad de Jóvenes que Asistieron</label>
+          <input type="number" id="cantidadJovenes" name="cantidadJovenes" min="1" max="100" required placeholder="Ej: 12">
+          <small>Ingrese el número de jóvenes para generar los campos de información</small>
+        </div>
+
+        <button type="button" id="generarCampos" class="btn-secondary">
+          Siguiente
+        </button>
+      </div>
+
+      <!-- Información de los Jóvenes -->
+      <div id="jovenesSection" class="form-section" style="display: none;">
+        <h2>Información de los Jóvenes</h2>
+        <div id="jovenesContainer"></div>
+      </div>
+
+      <!-- Botones de Acción -->
+      <div id="formActions" class="form-actions" style="display: none;">
+        <button type="button" id="previewBtn" class="btn-secondary">Vista Previa</button>
+        <button type="submit" class="btn-primary">Enviar Registro</button>
+      </div>
+    </form>
+
+    <!-- Modal de Vista Previa -->
+    <div id="previewModal" class="modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>Vista Previa del Registro</h3>
+          <span class="close">&times;</span>
+        </div>
+        <div class="modal-body" id="previewContent"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" id="closePreview">Cerrar</button>
+          <button type="button" class="btn-primary" id="confirmSubmit">Confirmar y Enviar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal de Confirmación -->
+    <div id="successModal" class="modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>¡Registro Exitoso!</h3>
+        </div>
+        <div class="modal-body">
+          <p>La información del evento ha sido registrada correctamente.</p>
+          <p>Gracias por completar el formulario.</p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-primary" id="newForm">Nuevo Registro</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="Java/script.js"></script>
+</body>
+</html>
