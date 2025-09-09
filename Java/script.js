@@ -120,10 +120,17 @@ class EventFormManager {
                  placeholder="Ciudad de residencia">
         </div>
         <div class="form-group">
-          <label for="barrio_${numero}">Barrio/Sector</label>
-          <input type="text" id="barrio_${numero}" name="jovenes[${numero}][barrio]" 
-                 required placeholder="Barrio o sector">
+          <label for="iglesia_${numero}">Iglesia</label>
+          <input type="text" id="iglesia_${numero}" name="jovenes[${numero}][iglesia]" 
+                 required placeholder="Nombre de la iglesia">
         </div>
+      </div>
+      <div class="form-group checkbox-group">
+        <label class="checkbox-label">
+          <input type="checkbox" id="asistio_${numero}" name="jovenes[${numero}][asistio]" value="Si">
+          <span class="checkmark"></span>
+          ¿Asistió el domingo siguiente al evento?
+        </label>
       </div>
     `;
     
@@ -194,10 +201,16 @@ class EventFormManager {
   }
 
   procesarDatos(formData) {
+    // *** DEBUGGING: Verificar qué datos se están obteniendo del formulario ***
+    console.log('=== DATOS RAW DEL FORMULARIO ===');
+    console.log('zona:', formData.get('zona'));
+    console.log('lider:', formData.get('lider'));
+    console.log('cantidadJovenes:', formData.get('cantidadJovenes'));
+    console.log('================================');
+    
     const data = {
       evento: {
         zona: formData.get('zona'),
-        iglesia: formData.get('iglesia'),
         lider: formData.get('lider'),
         cantidadJovenes: formData.get('cantidadJovenes')
       },
@@ -215,7 +228,8 @@ class EventFormManager {
         edad: formData.get(`jovenes[${i}][edad]`),
         direccion: formData.get(`jovenes[${i}][direccion]`),
         ciudad: formData.get(`jovenes[${i}][ciudad]`),
-        barrio: formData.get(`jovenes[${i}][barrio]`)
+        iglesia: formData.get(`jovenes[${i}][iglesia]`),
+        asistio: formData.get(`jovenes[${i}][asistio]`) || 'No'
       };
       data.jovenes.push(joven);
     }
@@ -228,8 +242,7 @@ class EventFormManager {
       <div class="preview-section">
         <h4>Información del Evento</h4>
         <div class="preview-item"><strong>Zona:</strong> ${data.evento.zona}</div>
-        <div class="preview-item"><strong>Iglesia:</strong> ${data.evento.iglesia}</div>
-        <div class="preview-item"><strong>Líder:</strong> ${data.evento.lider}</div>
+        <div class="preview-item"><strong>Líder de Zona:</strong> ${data.evento.lider}</div>
         <div class="preview-item"><strong>Total de Jóvenes:</strong> ${data.evento.cantidadJovenes}</div>
       </div>
     `;
@@ -244,7 +257,8 @@ class EventFormManager {
           ${joven.edad ? `<div class="preview-item"><strong>Edad:</strong> ${joven.edad} años</div>` : ''}
           <div class="preview-item"><strong>Dirección:</strong> ${joven.direccion}</div>
           <div class="preview-item"><strong>Ciudad:</strong> ${joven.ciudad}</div>
-          ${joven.barrio ? `<div class="preview-item"><strong>Barrio:</strong> ${joven.barrio}</div>` : ''}
+          ${joven.iglesia ? `<div class="preview-item"><strong>Iglesia:</strong> ${joven.iglesia}</div>` : ''}
+          <div class="preview-item"><strong>Asistió domingo siguiente:</strong> ${joven.asistio}</div>
         </div>
       `;
     });
@@ -263,16 +277,38 @@ class EventFormManager {
       const formData = new FormData(this.form);
       const data = this.procesarDatos(formData);
       
-      console.log('Datos a enviar:', data);
+      // *** DEBUGGING: Mostrar exactamente qué se está enviando ***
+      console.log('=== DATOS QUE SE ENVÍAN AL GOOGLE SCRIPT ===');
+      console.log('Estructura completa:', JSON.stringify(data, null, 2));
+      console.log('Evento:', data.evento);
+      console.log('Primer joven:', data.jovenes[0]);
+      console.log('===============================================');
       
-      // URL de tu Google Apps Script
-      const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwIfEgqvKszdacEqY-gJu-BQvVMzoF69weWxP6GvmbDqqShI-O7TniQZCE94pb1bknG/exec';
+      // Verificar que la estructura sea correcta
+      if (!data.evento.zona || !data.evento.lider || !data.evento.cantidadJovenes) {
+        throw new Error('Faltan datos del evento');
+      }
+      
+      if (!data.jovenes || data.jovenes.length === 0) {
+        throw new Error('No hay datos de jóvenes');
+      }
+      
+      // Verificar que cada joven tenga los campos correctos
+      data.jovenes.forEach((joven, index) => {
+        if (!joven.nombre || !joven.email || !joven.iglesia) {
+          throw new Error(`Faltan datos del joven #${index + 1}`);
+        }
+      });
+      
+      // URL de tu Google Apps Script - ACTUALIZADA
+      const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx7qDEWE7xXzskAVBgIOWWB5450OelXkKAJ_OUmNfZxZC3-uK0dOcU3vRtMk-Hqkvkj/exec';
       
       // Método 1: Enviar como FormData (más compatible)
       const formDataToSend = new FormData();
       formDataToSend.append('data', JSON.stringify(data));
       
-      console.log('Enviando datos...');
+      console.log('Enviando datos al Google Apps Script...');
+      console.log('JSON que se envía:', JSON.stringify(data));
       
       const response = await fetch(SCRIPT_URL, {
         method: 'POST',
@@ -280,7 +316,7 @@ class EventFormManager {
         mode: 'no-cors' // Cambiar a no-cors para evitar problemas de CORS
       });
       
-      console.log('Respuesta recibida');
+      console.log('Respuesta recibida del servidor');
       
       // Con no-cors no podemos leer la respuesta, pero si no hay error, asumimos éxito
       this.successModal.style.display = 'block';
@@ -288,27 +324,7 @@ class EventFormManager {
       
     } catch (error) {
       console.error('Error al enviar datos:', error);
-      
-      // Método alternativo: Enviar como JSON en caso de error
-      try {
-        console.log('Intentando método alternativo...');
-        
-        const alternativeResponse = await fetch(SCRIPT_URL, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/x-www-form-urlencoded',
-          },
-          body: `data=${encodeURIComponent(JSON.stringify(data))}`,
-          mode: 'no-cors'
-        });
-        
-        this.successModal.style.display = 'block';
-        this.mostrarMensaje('¡Registro enviado exitosamente!', 'success');
-        
-      } catch (alternativeError) {
-        console.error('Error en método alternativo:', alternativeError);
-        this.mostrarMensaje('Error al enviar el registro. Por favor intente nuevamente.', 'error');
-      }
+      this.mostrarMensaje(`Error: ${error.message}`, 'error');
     }
   }
 
